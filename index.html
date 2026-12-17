@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>TrueConf · Конференция на вашем сайте</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="./serverApi.js" defer></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <div class="header-inner">
+        <div class="brand">True<span>Conf</span></div>
+        <div class="tag">Демонстрация REST API</div>
+      </div>
+    </header>
+
+    <main>
+      <p class="eyebrow">Видеосвязь внутри сайта</p>
+      <h1>Ваша встреча. На вашей странице.</h1>
+      <p class="intro">
+        Создайте новую гостевую конференцию на TrueConf Server и подключитесь к ней прямо здесь — в
+        iframe, полученном через REST API.<br /><a
+          href="https://trueconf.ru/docs/server-api/ru.html#v41/tag/conference"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Документация: как начать работу с TrueConf API ↗</a
+        >
+      </p>
+      <div class="layout">
+        <aside class="card settings">
+          <h2><span class="step">1</span>Подключение к серверу</h2>
+          <form id="connectionForm">
+            <label for="server">Адрес сервера</label>
+            <input
+              id="server"
+              type="text"
+              placeholder="https://video.example.com"
+              required
+              autocomplete="url"
+              spellcheck="false"
+              autocapitalize="none"
+              aria-describedby="serverHint"
+            />
+            <p class="hint" id="serverHint">
+              Корневой HTTPS-адрес сервера, при необходимости с портом. Создание и запуск
+              конференции и получение iframe используют API v4.1.
+            </p>
+
+            <label for="apiKey">API-ключ</label>
+            <input
+              id="apiKey"
+              type="password"
+              placeholder="Введите ключ доступа"
+              required
+              autocomplete="off"
+              spellcheck="false"
+              aria-describedby="keyHint"
+            />
+            <p class="hint" id="keyHint">
+              Секретный ключ сервера или OAuth access token. Не сохраняется после закрытия или
+              обновления страницы.
+            </p>
+
+            <label for="owner">Имя кому мы звоним</label>
+            <input
+              id="owner"
+              type="text"
+              placeholder="user"
+              required
+              autocomplete="off"
+              spellcheck="false"
+              autocapitalize="none"
+              aria-describedby="ownerHint"
+            />
+            <p class="hint" id="ownerHint">
+              Имя пользователя на TrueConf Server, например user. Этот пользователь получит
+              приглашение в конференцию.
+            </p>
+
+            <label for="guestName">Как нас будут звать в конференции</label>
+            <input
+              id="guestName"
+              type="text"
+              placeholder="Ваше имя"
+              required
+              autocomplete="name"
+              aria-describedby="guestNameHint"
+            />
+            <p class="hint" id="guestNameHint">
+              Имя, которое увидят другие участники при нашем гостевом подключении.
+            </p>
+            <button class="primary full" id="createButton" type="submit">
+              Создать и подключиться
+            </button>
+          </form>
+
+          <hr class="separator" />
+          <h2><span class="step">2</span>Новая конференция</h2>
+          <p class="hint" id="conferenceInfo">Конференция ещё не создана.</p>
+          <p class="hint">
+            Каждое нажатие создаёт и запускает новую гостевую конференцию на 2 участника. Владелец
+            добавляется в список участников и получает приглашение при запуске.
+          </p>
+          <p class="hint">Отключение iframe не останавливает и не удаляет конференцию с сервера.</p>
+          <div class="status" id="status" role="status" aria-live="polite">
+            Введите адрес и API-ключ, чтобы начать.
+          </div>
+          <details>
+            <summary>Если не удаётся подключиться</summary>
+            <ul>
+              <li>Для камеры и микрофона используйте сервер с HTTPS и доверенным сертификатом.</li>
+              <li>
+                При запросах с другого сайта сервер должен разрешать CORS и отправку Content-Type:
+                application/json. Чтобы обращаться к API без CORS, откройте страницу на том же
+                HTTPS-хосте и порту, что и сервер.
+              </li>
+              <li>
+                Встраивание должно быть разрешено настройками сервера (CSP / X-Frame-Options).
+              </li>
+              <li>Ключу нужны права создания конференций и добавления участников в них.</li>
+            </ul>
+            <a
+              href="https://trueconf.ru/docs/server-api/ru.html#v41/tag/conference"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Создание конференции через API v4.1 ↗</a
+            >
+          </details>
+        </aside>
+
+        <section aria-label="Встроенная конференция">
+          <div class="card" id="conferencePanel">
+            <div class="panel-head">
+              <h2 id="meetingTitle">Окно конференции</h2>
+              <span class="badge" id="frameBadge">Не встроена</span>
+            </div>
+            <div class="stage" id="stage">
+              <div class="empty" id="emptyState">
+                <div class="video-icon" aria-hidden="true">
+                  <svg width="38" height="38" viewBox="0 0 40 40" fill="none">
+                    <rect
+                      x="4"
+                      y="10"
+                      width="23"
+                      height="20"
+                      rx="5"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    />
+                    <path
+                      d="m27 16 9-5v18l-9-5"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                </div>
+                <h3>Здесь появится ваша конференция</h3>
+                <p>
+                  Полноценная видеовстреча без перехода на другую страницу и установки приложения.
+                </p>
+                <ol>
+                  <li>Укажите сервер, API-ключ, кому звоним и своё имя</li>
+                  <li>Нажмите «Создать и подключиться»</li>
+                  <li>Подключитесь в окне новой конференции</li>
+                </ol>
+              </div>
+            </div>
+            <div class="panel-foot">
+              <p>TrueConf Web · Встраивание через iframe</p>
+              <div class="actions">
+                <button class="secondary" id="fullscreenButton" type="button" disabled>
+                  На весь экран</button
+                ><button class="secondary" id="disconnectButton" type="button" disabled>
+                  Отключить iframe
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card code-card" id="codeCard" hidden>
+            <details>
+              <summary>Код для встраивания</summary>
+              <p>
+                Получен из REST API. Ссылка содержит временный гостевой токен; для нового
+                подключения запросите свежий iframe.
+              </p>
+              <pre><code id="embedCode"></code></pre>
+              <button class="secondary" id="copyButton" type="button">Копировать код</button>
+            </details>
+          </div>
+        </section>
+      </div>
+      <footer>HTML, CSS и JavaScript · Без установки и внешних зависимостей</footer>
+    </main>
+  </body>
+</html>
