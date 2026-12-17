@@ -8,7 +8,7 @@ class TrueConfApi {
     const path = url.pathname.replace(/\/+$/, '');
 
     if (url.username || url.password || url.search || url.hash || (path && path !== '/api/v4.1')) {
-      throw new Error('Укажите корневой адрес сервера, например https://localhost.');
+      throw new Error('Укажите корневой адрес сервера, например https://server-trueconf.ru');
     }
 
     this.serverUrl = url.origin;
